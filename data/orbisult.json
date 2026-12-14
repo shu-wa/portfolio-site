@@ -1,0 +1,23 @@
+{
+  "slug": "orbisult",
+  "title": "Orbisult",
+  "description": "タスクをひとつ終えるたびに、天体がひとつ増えるToDoアプリ。",
+  "overview": "終わったタスクも、あとから振り返れるようにしたくて、達成をひとつずつ天体として残すToDoアプリを作りました。日々の用事や習慣はリストやカレンダーで管理し、積み重ねは動く宇宙として眺められます。現在はWebとApp Storeで提供しています。",
+  "tech": ["Web", "iOS / iPadOS", "WidgetKit"],
+  "screenshotUrls": ["/images/orbisult/universe.webp", "/images/orbisult/today.webp"],
+  "demoVideoUrl": "/images/orbisult/intro.mp4",
+  "demoUrl": "https://app.orbisult.app/",
+  "websiteUrl": "https://orbisult.app/",
+  "appStoreUrl": "https://apps.apple.com/jp/app/id6819508979",
+  "features": [
+    "タスクと予定をカレンダーで確認し、毎日・毎週の用事を繰り返し登録。",
+    "完了したタスクが天体になり、育てた宇宙を拡大して眺められます。",
+    "登録なしで始められ、オフラインでもタスクを端末に保存。ログインすると端末間で同期できます。",
+    "iPhone・iPadのウィジェットで、今日のタスクや宇宙を確認。"
+  ],
+  "designDecisions": [],
+  "problems": [],
+  "learnings": [],
+  "future": [],
+  "order": 1
+}

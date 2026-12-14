@@ -1,13 +1,20 @@
 import type { Project } from "../types/project";
+import desktopirates from "./desktopirates.json";
+import orbisult from "./orbisult.json";
 import todoEventCalendar from "./todo-event-calendar.json";
 import restaurantOrderSystem from "./restaurant-order-system.json";
 import universityWorks from "./university-works.json";
 
-export const projects:Project[] = [
+export const publishedWorks: Project[] = [
+  orbisult,
+  desktopirates,
   todoEventCalendar,
   restaurantOrderSystem,
   ...universityWorks,
+];
 
+export const projects: Project[] = [
+  ...publishedWorks,
 
   {
     slug: "minesweeper-rpg",

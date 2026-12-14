@@ -65,6 +65,8 @@ const status = (value) => (error) => error instanceof security.HttpError && erro
 const project = { slug: "sample", title: "Sample", description: "Description", tech: [], features: [], designDecisions: [], problems: [], learnings: [], future: [] };
 const universityWorks = load("data/university-works.json");
 const universityWorkLinks = load("data/university-work-links.json");
+const desktopirates = load("data/desktopirates.json");
+const orbisult = load("data/orbisult.json");
 
 check("TSUDOWA private fields never enter public projections", () => {
   for (const slug of ["tsudowa", "do-eventer", "doeventer"]) {
@@ -150,10 +152,43 @@ await checkAsync("Admin database failures never return editable fallback data", 
 await checkAsync("Source-managed work augments the public list without resurrecting old fallback works", async () => {
   send = async () => ({ Items: [project] });
   const result = await load("lib/projects.ts").getPublicProjects();
-  assert.deepEqual(result.map((item) => item.slug).sort(), ["restaurant-order-system", "sample", "todo-event-calendar", "tsudowa", ...universityWorks.map((item) => item.slug)].sort());
+  assert.deepEqual(result.map((item) => item.slug).sort(), ["restaurant-order-system", "sample", "todo-event-calendar", "tsudowa", desktopirates.slug, orbisult.slug, ...universityWorks.map((item) => item.slug)].sort());
   const added = result.find((item) => item.slug === "todo-event-calendar");
   assert.equal(added.githubUrl, "https://github.com/shu-wa/todo-event-calendar");
   assert.equal(parseProject(added).slug, added.slug);
+});
+await checkAsync("New works have consistent public details and Orbisult cannot leak a saved private record", async () => {
+  const stored = { ...project, slug: orbisult.slug, order: 6, overview: "PRIVATE_SENTINEL", githubUrl: "https://github.com/owner/PRIVATE_SENTINEL" };
+  send = async (command) => command.input.Key
+    ? { Item: command.input.Key.slug === stored.slug ? stored : undefined }
+    : { Items: [stored, project] };
+  const list = await (await projectsRoute.GET(new Request("https://portfolio.example/api/projects"))).json();
+  for (const source of [desktopirates, orbisult]) {
+    const entry = list.filter((item) => item.slug === parseProject(source).slug);
+    assert.equal(entry.length, 1);
+    const response = await projectRoute.GET(new Request(`https://portfolio.example/api/projects/${source.slug}`), { params: Promise.resolve({ slug: source.slug }) });
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), entry[0]);
+    for (const url of source.screenshotUrls) {
+      const bytes = readFileSync(path.join(root, "public", url.slice(1)));
+      assert.equal(bytes.toString("ascii", 8, 12), "WEBP");
+    }
+  }
+  const published = list.find((item) => item.slug === orbisult.slug);
+  assert.equal(published.order, 6);
+  assert.equal(published.demoUrl, orbisult.demoUrl);
+  assert(!published.githubUrl);
+  assert(!JSON.stringify(list).includes("PRIVATE_SENTINEL"));
+});
+await checkAsync("Retired Travel Guide stays off both public routes even if an old record exists", async () => {
+  const stored = { ...project, slug: "travel-guide-prototype" };
+  send = async () => ({ Item: stored, Items: [stored, project] });
+  const list = await (await projectsRoute.GET(new Request("https://portfolio.example/api/projects"))).json();
+  assert(!list.some((item) => item.slug === stored.slug));
+  calls.length = 0;
+  const response = await projectRoute.GET(new Request(`https://portfolio.example/api/projects/${stored.slug}`), { params: Promise.resolve({ slug: stored.slug }) });
+  assert.equal(response.status, 404);
+  assert.equal(calls.length, 0);
 });
 await checkAsync("University works appear in both public routes with checked, local media", async () => {
   send = async (command) => command.input.Key ? {} : { Items: [project] };

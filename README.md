@@ -121,9 +121,13 @@ Pythonで8パズルを実装し、幅優先探索による自動解法機能を�
 
 ### 大学での制作
 
-RAYMIX（4人チームの謎解きシステム）、Locker Point、手形状の画像分類、Travel Guide、Raspberry Piのブラウザチャット、カップの3D CADを掲載しています。紹介は `data/university-works.json`、公開画像は `public/images/university/` にあります。授業資料、元の提出物、参加者の氏名や学籍番号は掲載していません。追加作品を完全に掲載停止する場合は、このJSONから該当作品を外してください。
+RAYMIX（4人チームの謎解きシステム）、Locker Point、手形状の画像分類、Raspberry Piのブラウザチャット、カップの3D CADを掲載しています。紹介は `data/university-works.json`、公開画像は `public/images/university/` にあります。授業資料、元の提出物、参加者の氏名や学籍番号は掲載していません。
 
 既存3作品の公開コードと画面は `data/university-work-links.json` に記載し、同じ作品に管理画面で保存済みのリンクや画像がなければ補います。保存済みの紹介文は変更しません。リンクや画像の補完を取り消す場合は、このJSONの該当項目を削除してください。
+
+### Orbisult / desktopirates
+
+OrbisultはWebとApp Storeで提供中のToDoアプリです。公開紹介は `data/orbisult.json` で管理し、公開ページには非公開リポジトリや運用情報を出しません。desktopiratesはUnity製のWindows向け航海RPGで、紹介は `data/desktopirates.json` にあります。
 
 ## 工夫した点
 

@@ -1,0 +1,26 @@
+{
+  "slug": "desktopirates",
+  "title": "desktopirates",
+  "description": "Windowsのデスクトップの片隅で、船を育てながら航海するレトロ3D RPG。",
+  "overview": "小さな円盤状の海をデスクトップに置き、別の作業をしながらでも航海を眺められるゲームです。港で補給し、砲台や船員の配置を変えて、次の探索やボス戦に備えます。透過表示のほか、ウィンドウや全画面で遊ぶモードも用意しました。",
+  "tech": ["Unity 6", "C#", "Blender", "Windows"],
+  "screenshotUrls": ["/images/desktopirates/boss-encounter.webp", "/images/desktopirates/shipyard.webp", "/images/desktopirates/sea-chart.webp"],
+  "githubUrl": "https://github.com/shu-wa/desktopirates",
+  "features": [
+    "海図を表示したまま航行し、港・敵船・宝を探す。目的を指定した自動航海にも対応。",
+    "砲台を甲板に配置し、船員を砲台・舵・帆・修理に割り振る。",
+    "現実の時刻に応じて海や照明が変化。筏から大型船まで、船級に応じて船の姿も変わる。"
+  ],
+  "designDecisions": [
+    {
+      "title": "海全体を保存しない航海マップ",
+      "what": "初期状態はシードと区画座標から再生成し、探索で変わった部分だけを保存します。",
+      "why": "航海範囲が広がっても、未変更の地形や配置を保存する必要はないためです。",
+      "effect": "同じ海を復元しながら、セーブには探索の差分だけを残せます。"
+    }
+  ],
+  "problems": [],
+  "learnings": [],
+  "future": [],
+  "order": 3
+}

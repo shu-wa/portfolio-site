@@ -4,6 +4,10 @@ export function isTsudowa(project: Pick<Project, "slug" | "title">) {
   return /tsudowa|do-eventer|doeventer|ツドワ/i.test(`${project.slug} ${project.title}`);
 }
 
+export function isOrbisult(project: Pick<Project, "slug">) {
+  return project.slug === "orbisult";
+}
+
 export function safeUrl(value: unknown, local = false): string {
   if (typeof value !== "string" || /[\u0000-\u0020\\]/.test(value)) return "";
   if (local && /^\/(?!\/)/.test(value)) return value;

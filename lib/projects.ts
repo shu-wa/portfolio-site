@@ -1,16 +1,17 @@
 import { GetCommand, ScanCommand, type ScanCommandOutput } from "@aws-sdk/lib-dynamodb";
-import { projects as fallback } from "../data/projects";
+import { projects as fallback, publishedWorks } from "../data/projects";
 import type { Project } from "../types/project";
 import { db, projectTable } from "./db";
-import { publicProjectList, toPublicProject, tsudowaPublic } from "./project-public";
-import todoEventCalendar from "../data/todo-event-calendar.json";
-import universityWorks from "../data/university-works.json";
+import { isOrbisult, publicProjectList, toPublicProject, tsudowaPublic } from "./project-public";
+import orbisult from "../data/orbisult.json";
 import universityWorkLinks from "../data/university-work-links.json";
-import { currentRestaurantPublication, restaurantPublication } from "./restaurant-publication";
+import { currentRestaurantPublication } from "./restaurant-publication";
 
 const workLinks: Readonly<Partial<Record<string, Pick<Project, "githubUrl" | "screenshotUrls">>>> = universityWorkLinks;
+const retiredSlugs = new Set(["travel-guide-prototype"]);
 
 function currentPublication(project: Project): Project {
+  if (isOrbisult(project)) return { ...orbisult, order: project.order ?? orbisult.order };
   const current = currentRestaurantPublication(project);
   if (!Object.hasOwn(workLinks, current.slug)) return current;
   const links = workLinks[current.slug];
@@ -41,14 +42,15 @@ export async function getStoredProjects(fallbackOnError = true): Promise<Project
 export async function getPublicProjects() {
   const stored = await getStoredProjects();
   // Only explicitly published works supplement the stored catalog.
-  const projects = [...stored];
-  for (const source of [todoEventCalendar, restaurantPublication, ...universityWorks]) {
+  const projects = stored.filter((project) => !retiredSlugs.has(project.slug));
+  for (const source of publishedWorks) {
     if (!projects.some((project) => project.slug === source.slug)) projects.push(source);
   }
   return publicProjectList(projects.map(currentPublication));
 }
 
 export async function getPublicProject(slug: string): Promise<Project | null> {
+  if (retiredSlugs.has(slug)) return null;
   const project = await getStoredProject(slug);
   return project ? toPublicProject(currentPublication(project)) : null;
 }

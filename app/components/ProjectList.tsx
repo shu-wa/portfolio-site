@@ -5,7 +5,7 @@ import Image from "next/image";
 import { ArrowUpRight, AppWindow, Gamepad2, Grid2X2, Shapes, Terminal } from "lucide-react";
 import { useState } from "react";
 import type { Project } from "../../types/project";
-import { isTsudowa } from "../../lib/project-public";
+import { isOrbisult, isTsudowa } from "../../lib/project-public";
 
 type ProjectFilter = "all" | "app" | "game" | "system" | "design";
 
@@ -44,7 +44,7 @@ export default function ProjectList({ projects }: { projects: Project[] }) {
     })}</div><span className="mono" aria-live="polite">{visible.length}件</span></div>
     <div className="works-grid">{visible.map((project) => <article className="work-item" key={project.slug}>
       <Link className="work-link" href={`/projects/${encodeURIComponent(project.slug)}`}>
-        <div className="work-summary"><div className="work-heading"><span className="work-kind">{isTsudowa(project) ? "公開準備中" : filters[category(project)].label}</span><h3><span>{project.title}</span><ArrowUpRight className="work-arrow" size={23} aria-hidden="true" /></h3></div><div className="work-description"><p>{project.description}</p><div className="work-tech">{project.tech.slice(0, 4).map((tech) => <span key={tech}>{tech}</span>)}</div></div></div>
+        <div className="work-summary"><div className="work-heading"><span className="work-kind">{isOrbisult(project) ? "公開中" : isTsudowa(project) ? "公開準備中" : filters[category(project)].label}</span><h3><span>{project.title}</span><ArrowUpRight className="work-arrow" size={23} aria-hidden="true" /></h3></div><div className="work-description"><p>{project.description}</p><div className="work-tech">{project.tech.slice(0, 4).map((tech) => <span key={tech}>{tech}</span>)}</div></div></div>
         <ProjectVisual project={project} />
       </Link>
     </article>)}</div>

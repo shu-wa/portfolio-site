@@ -32,16 +32,6 @@
     "order": 10
   },
   {
-    "slug": "travel-guide-prototype",
-    "title": "Travel Guide",
-    "description": "家族での車移動を、道中の風景について話せる時間にする音声ガイドの試作。",
-    "overview": "家族旅行の車内で、それぞれが別々に過ごしている場面を想定しました。経路案内に、現在地付近の風景や史跡を紹介する音声ガイドを加える提案です。移動中にいつ案内を始めるかをシナリオにし、ナビ画面での見え方を試作しました。GPS連携や経路案内を実装したアプリではありません。",
-    "tech": ["UXデザイン", "画面プロトタイプ"],
-    "screenshotUrls": ["/images/university/travel-guide.webp"],
-    "features": [], "designDecisions": [], "problems": [], "learnings": [], "future": [],
-    "order": 11
-  },
-  {
     "slug": "raspberry-pi-browser-chat",
     "title": "Raspberry Piのブラウザチャット",
     "description": "Cのソケット通信とSSEで、複数のブラウザにメッセージを届けるチャットの試作。",

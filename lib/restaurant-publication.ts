@@ -1,8 +1,6 @@
 import restaurant from "../data/restaurant-order-system.json";
 import type { Project } from "../types/project";
 
-export const restaurantPublication: Project = restaurant;
-
 export function currentRestaurantPublication(project: Project): Project {
   if (project.slug !== restaurant.slug) return project;
   const storedAt = typeof project.updatedAt === "string" ? Date.parse(project.updatedAt) : NaN;
