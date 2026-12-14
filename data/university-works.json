@@ -1,0 +1,64 @@
+[
+  {
+    "slug": "raymix",
+    "title": "RAYMIX",
+    "description": "謎の正解をLEDの色で知らせ、その色を手がかりに画像を合成する謎解きシステム。",
+    "overview": "大学の授業で4人チームで制作しました。紙の謎を解いて答えを入力すると、正解に応じてLEDが赤・緑・青のいずれかに点灯します。その色をもとに、カメラで撮った画像から色成分を取り出し、3枚を合成して隠れた文字を読み取ります。",
+    "tech": ["OpenRTM-aist", "OpenCV", "Arduino Uno"],
+    "screenshotUrls": ["/images/university/raymix-overview.webp", "/images/university/raymix-led.webp"],
+    "features": ["回答を照合し、シリアル通信でArduinoのLEDを制御", "撮影画像をRGB成分ごとに抽出・二値化し、XORで合成"],
+    "designDecisions": [], "problems": [], "learnings": [], "future": [],
+    "order": 8
+  },
+  {
+    "slug": "locker-point",
+    "title": "Locker Point",
+    "description": "観光地で荷物を預けられる予約式ロッカーのサービス提案と3D試作。",
+    "overview": "観光地でキャリーケースを持ち歩く人と、駅のロッカー前に人が集まる様子を現地で見たことから、駅の外にも預け先を増やす案を考えました。地図から空き場所やサイズを確認し、必要な時間だけ予約できる構想です。予約サービスは未実装で、画像はロッカーを設置した場合の3D試作です。",
+    "tech": ["体験デザイン", "Unreal Engine", "3Dモデリング"],
+    "screenshotUrls": ["/images/university/locker-scene.webp"],
+    "features": [], "designDecisions": [], "problems": [], "learnings": [], "future": [],
+    "order": 9
+  },
+  {
+    "slug": "hand-shape-classification",
+    "title": "手形状の画像分類",
+    "description": "6種類の手の形を分類し、学習に含まれない人でも同じ精度が出るかを比較。",
+    "overview": "授業で用意された9,600枚の画像を使い、手の輪郭や指の向きを表すHOG特徴量を求めました。同じ特徴量を4種類の分類器に入力し、学習データ内の交差検証で条件を選んでから、別に取っておいた画像で評価しました。",
+    "tech": ["画像分類", "HOG", "RBF-SVM", "交差検証"],
+    "features": [], "designDecisions": [], "problems": [],
+    "learnings": ["画像単位のランダム分割では、RBF-SVMが1,920枚中1,915枚を正しく分類（99.74%）。", "人物単位で学習とテストを分けた追加評価では93.13%。似た連続画像が学習側とテスト側に入る分け方では、未知の人物への精度を高く見積もる可能性があります。"],
+    "future": [],
+    "order": 10
+  },
+  {
+    "slug": "travel-guide-prototype",
+    "title": "Travel Guide",
+    "description": "家族での車移動を、道中の風景について話せる時間にする音声ガイドの試作。",
+    "overview": "家族旅行の車内で、それぞれが別々に過ごしている場面を想定しました。経路案内に、現在地付近の風景や史跡を紹介する音声ガイドを加える提案です。移動中にいつ案内を始めるかをシナリオにし、ナビ画面での見え方を試作しました。GPS連携や経路案内を実装したアプリではありません。",
+    "tech": ["UXデザイン", "画面プロトタイプ"],
+    "screenshotUrls": ["/images/university/travel-guide.webp"],
+    "features": [], "designDecisions": [], "problems": [], "learnings": [], "future": [],
+    "order": 11
+  },
+  {
+    "slug": "raspberry-pi-browser-chat",
+    "title": "Raspberry Piのブラウザチャット",
+    "description": "Cのソケット通信とSSEで、複数のブラウザにメッセージを届けるチャットの試作。",
+    "overview": "同じチャットを開いた複数のブラウザでメッセージを共有する、組み込み演習の個人制作です。送信はHTTP POST、受信はServer-Sent Events（SSE）に分け、Cのselectで複数の接続を監視しました。認証や暗号化は組み込んでいない、授業内の通信実験です。",
+    "tech": ["C", "Raspberry Pi", "TCP", "SSE"],
+    "features": ["授業では2つのブラウザへの同時配信、一方を閉じた後の送受信、日本語メッセージの表示を確認。"],
+    "designDecisions": [], "problems": [], "learnings": [], "future": [],
+    "order": 12
+  },
+  {
+    "slug": "cup-shape-studies",
+    "title": "飲み方から考えるカップの形",
+    "description": "両手で包むカップから斜めの取っ手を持つジョッキまで、5案を3D CADで比較。",
+    "overview": "同じ飲み物の容器でも、持ち方や飲む場面で形は変わります。温かい飲み物を両手で持つ丸い形、缶コーヒーのように片手で持てる細い形、胴に凹凸を付けた湯呑風、取っ手を斜めにしたジョッキなど、使い方を起点に形を描き分けました。使いやすさを実測したものではなく、形の比較を目的とした授業制作です。",
+    "tech": ["3D CAD", "プロダクトデザイン"],
+    "screenshotUrls": ["/images/university/cup-3.webp", "/images/university/cup-1.webp", "/images/university/cup-2.webp", "/images/university/cup-4.webp", "/images/university/cup-5.webp"],
+    "features": [], "designDecisions": [], "problems": [], "learnings": [], "future": [],
+    "order": 13
+  }
+]

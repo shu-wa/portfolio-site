@@ -63,6 +63,8 @@ const request = (body, extra = {}) => new Request("https://portfolio.example/api
 });
 const status = (value) => (error) => error instanceof security.HttpError && error.status === value;
 const project = { slug: "sample", title: "Sample", description: "Description", tech: [], features: [], designDecisions: [], problems: [], learnings: [], future: [] };
+const universityWorks = load("data/university-works.json");
+const universityWorkLinks = load("data/university-work-links.json");
 
 check("TSUDOWA private fields never enter public projections", () => {
   for (const slug of ["tsudowa", "do-eventer", "doeventer"]) {
@@ -148,10 +150,47 @@ await checkAsync("Admin database failures never return editable fallback data", 
 await checkAsync("Source-managed work augments the public list without resurrecting old fallback works", async () => {
   send = async () => ({ Items: [project] });
   const result = await load("lib/projects.ts").getPublicProjects();
-  assert.deepEqual(result.map((item) => item.slug).sort(), ["restaurant-order-system", "sample", "todo-event-calendar", "tsudowa"]);
+  assert.deepEqual(result.map((item) => item.slug).sort(), ["restaurant-order-system", "sample", "todo-event-calendar", "tsudowa", ...universityWorks.map((item) => item.slug)].sort());
   const added = result.find((item) => item.slug === "todo-event-calendar");
   assert.equal(added.githubUrl, "https://github.com/shu-wa/todo-event-calendar");
   assert.equal(parseProject(added).slug, added.slug);
+});
+await checkAsync("University works appear in both public routes with checked, local media", async () => {
+  send = async (command) => command.input.Key ? {} : { Items: [project] };
+  const slugs = new Set();
+  const list = await (await projectsRoute.GET(new Request("https://portfolio.example/api/projects"))).json();
+  for (const source of universityWorks) {
+    assert(!slugs.has(source.slug));
+    slugs.add(parseProject(source).slug);
+    assert.equal(list.filter((item) => item.slug === source.slug).length, 1);
+    const response = await projectRoute.GET(new Request(`https://portfolio.example/api/projects/${source.slug}`), { params: Promise.resolve({ slug: source.slug }) });
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), list.find((item) => item.slug === source.slug));
+  }
+  const sources = [...universityWorks, ...Object.values(universityWorkLinks)];
+  for (const source of sources) {
+    for (const url of source.screenshotUrls ?? []) {
+      assert.match(url, /^\/images\/university\/[a-z0-9-]+\.webp$/);
+      const bytes = readFileSync(path.join(root, "public", url.slice(1)));
+      assert.equal(bytes.toString("ascii", 8, 12), "WEBP");
+    }
+  }
+});
+await checkAsync("University repository links fill gaps without editing saved works or reviving old list items", async () => {
+  const service = load("lib/projects.ts");
+  const stored = { ...project, slug: "eight-puzzle-solver", title: "Edited in admin", screenshotUrls: ["/existing.png"] };
+  send = async (command) => command.input.Key ? { Item: stored } : { Items: [stored] };
+  const list = await service.getPublicProjects();
+  const detail = await service.getPublicProject(stored.slug);
+  assert.deepEqual(list.find((item) => item.slug === stored.slug), detail);
+  assert.equal(detail.title, stored.title);
+  assert.equal(detail.githubUrl, universityWorkLinks[stored.slug].githubUrl);
+  assert.deepEqual(detail.screenshotUrls, stored.screenshotUrls);
+  assert.equal(list.some((item) => item.slug === "library-management-tool"), false);
+  assert.deepEqual(await service.getStoredProjects(false), [stored]);
+  const edited = { ...stored, githubUrl: "https://github.com/owner/replacement" };
+  send = async () => ({ Item: edited });
+  assert.equal((await service.getPublicProject(stored.slug)).githubUrl, edited.githubUrl);
 });
 await checkAsync("Stored work overrides the source-managed work without duplicates", async () => {
   const stored = { ...project, slug: "todo-event-calendar", title: "Edited in admin" };

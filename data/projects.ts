@@ -1,10 +1,12 @@
 import type { Project } from "../types/project";
 import todoEventCalendar from "./todo-event-calendar.json";
 import restaurantOrderSystem from "./restaurant-order-system.json";
+import universityWorks from "./university-works.json";
 
 export const projects:Project[] = [
   todoEventCalendar,
   restaurantOrderSystem,
+  ...universityWorks,
 
 
   {

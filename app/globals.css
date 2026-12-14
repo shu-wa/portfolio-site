@@ -184,6 +184,8 @@ button, input, textarea { border-radius: 0; }
   .work-summary { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .work-link { padding-block: 26px; }
   .project-visual { height: 360px; }
+  .image-visual { height: auto; aspect-ratio: 4 / 3; max-height: 360px; }
+  .image-visual .work-screenshot { padding: 12px; }
   .app-visual { padding: 24px; gap: 15px; }
   .phone-screen { height: 310px; flex-shrink: 0; }
   .phone-screen:not(:first-child) { display: none; }

@@ -1,0 +1,13 @@
+{
+  "minesweeper-rpg": {
+    "githubUrl": "https://github.com/shu-wa/minesweeper-rpg",
+    "screenshotUrls": ["/images/university/minesweeper-play.webp"]
+  },
+  "eight-puzzle-solver": {
+    "githubUrl": "https://github.com/shu-wa/eight-puzzle-solver",
+    "screenshotUrls": ["/images/university/eight-puzzle-play.webp"]
+  },
+  "library-management-tool": {
+    "githubUrl": "https://github.com/shu-wa/library-management-tool"
+  }
+}
