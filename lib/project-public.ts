@@ -69,5 +69,11 @@ export function toPublicProject(project: Project): Project {
 
 export function publicProjectList(projects: Project[]) {
   const source = projects.some(isTsudowa) ? projects : [tsudowaPublic, ...projects];
-  return source.map(toPublicProject).sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
+  const ordered = source.map(toPublicProject).sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
+  const index = ordered.findIndex(isOrbisult);
+  if (index !== -1 && index !== 1) {
+    const [orbisult] = ordered.splice(index, 1);
+    ordered.splice(1, 0, orbisult);
+  }
+  return ordered;
 }

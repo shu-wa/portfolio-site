@@ -13,13 +13,13 @@ const viewports = [[1440, 1000], [1920, 1080], [768, 1024], [390, 844], [320, 74
 assert(viewports.length > 0, "TEST_WIDTH must match a supported viewport");
 const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL ?? "chrome", headless: true });
 async function checkDemoGeometry(page, mode, width, height) {
-  assert.equal(await page.locator(".hero").getAttribute("data-mode"), mode);
+  assert.equal(await page.locator("#lab").getAttribute("data-mode"), mode);
   assert(await page.evaluate(() => {
     const controls = document.querySelector(".curiosity-controls").getBoundingClientRect();
-    const footer = document.querySelector(".hero-foot").getBoundingClientRect();
-    const hero = document.querySelector(".hero").getBoundingClientRect();
-    return controls.bottom + 8 <= footer.top && controls.bottom <= hero.bottom;
-  }), `mode controls must not overlap footer or be clipped at ${width}x${height}`);
+    const stage = document.querySelector(".curiosity-stage").getBoundingClientRect();
+    const lab = document.querySelector("#lab").getBoundingClientRect();
+    return (controls.right <= stage.left || controls.bottom <= stage.top) && stage.bottom <= lab.bottom;
+  }), `mode controls and demo must not overlap or be clipped at ${width}x${height}`);
   assert(await page.locator(".curiosity-demo").evaluate((element) => {
     const frame = element.getBoundingClientRect();
     return [...element.querySelectorAll("button,input,h2,.system-flow,.system-output,.sketch-status,.idea-list")].filter((child) => !child.closest(".idea-list") || child.classList.contains("idea-list")).every((child) => {
@@ -27,8 +27,6 @@ async function checkDemoGeometry(page, mode, width, height) {
       return rect.left >= frame.left - 1 && rect.right <= frame.right + 1 && rect.top >= frame.top - 1 && rect.bottom <= frame.bottom + 1;
     });
   }), `demo controls/status must fit for ${mode} at ${width}x${height}`);
-  assert(await page.evaluate(() => document.querySelector(".curiosity-stage").getBoundingClientRect().bottom < document.querySelector(".hero-foot").getBoundingClientRect().top + 1), `demo must not overlap footer at ${width}x${height}`);
-  if (width > 760) assert(await page.evaluate(() => document.querySelector(".hero-content").getBoundingClientRect().right < document.querySelector(".curiosity-stage").getBoundingClientRect().left), `demo must not overlap headline at ${width}`);
 }
 try {
   for (const [width, height] of notesOnly ? [] : viewports) {
@@ -51,7 +49,7 @@ try {
     await page.screenshot({ path: path.join(output, `hero-${width}x${height}.png`) });
     const layout = await page.evaluate(() => ({
       viewport: innerWidth, document: document.documentElement.scrollWidth,
-      heroEnd: document.querySelector(".hero").getBoundingClientRect().bottom,
+      worksHeading: document.querySelector(".section-title h2").getBoundingClientRect().bottom,
       shifts: window.layoutShifts,
       overflow: [...document.querySelectorAll("h1,h2,h3,button,input,textarea,.work-item")].filter((element) => {
         const rect = element.getBoundingClientRect();
@@ -60,10 +58,12 @@ try {
     }));
     assert(layout.document <= layout.viewport + 1, `horizontal overflow at ${width}: ${JSON.stringify(layout)}`);
     assert.deepEqual(layout.overflow, [], `text/control overflow at ${width}`);
-    assert(layout.heroEnd < height, `next section must be visible at ${width}`);
-    assert.equal((await page.locator(".hero-intro").textContent()).trim(), "玉木 秀杷");
-    assert((await page.locator(".hero-bottom").textContent()).includes("芝浦工業大学"));
-    assert.equal(await page.locator('.hero a[href="#projects"]').count(), 1, "one clear works entrance is sufficient");
+    assert(layout.worksHeading < height, `works heading must be visible at ${width}`);
+    assert.equal((await page.locator(".intro h1").textContent()).trim(), "玉木 秀杷");
+    assert((await page.locator(".intro-affiliation").textContent()).includes("芝浦工業大学"));
+    assert.equal(await page.locator('.intro a[href="#projects"]').count(), 1, "one clear works entrance is sufficient");
+    assert.deepEqual(await page.locator("main > section").evaluateAll((sections) => sections.map((section) => section.id)), ["top", "projects", "about", "mindset", "lab", "contact"]);
+    assert.equal(await page.locator(".work-link").nth(1).getAttribute("href"), "/projects/orbisult");
     assert.equal(await page.locator(".hero-image,.ticker,.curiosity-caption,.terminal-preview,.puzzle-tiles,.principles").count(), 0, "decorative filler must stay removed");
     const homeText = await page.locator("main").textContent();
     for (const filler of ["INTERACTIVE SKETCH", "FROM IDEA TO SYSTEM", "好奇心を、動くものに。", "NEW CONNECTIONS, NEW POSSIBILITIES."]) assert(!homeText.includes(filler), `redundant copy must stay removed: ${filler}`);
@@ -141,6 +141,7 @@ try {
     await page.getByRole("button", { name: "パーツを元に戻す", exact: true }).click();
     assert.equal(await page.getByRole("button", { name: "重力を反転", exact: true }).getAttribute("aria-pressed"), "false");
     const beforeDrag = await page.locator(".physics-canvas").evaluate((canvas) => canvas.toDataURL());
+    await page.locator(".physics-canvas").scrollIntoViewIfNeeded();
     const dragPoint = await page.locator(".physics-canvas").evaluate((canvas) => {
       const rect = canvas.getBoundingClientRect();
       const scale = Math.min(rect.width / 480, rect.height / 280);
@@ -172,7 +173,7 @@ try {
     await page.getByRole("status").filter({ hasText: "タイトルを入力してください" }).waitFor();
     await checkDemoGeometry(page, "system", width, height);
     await page.getByRole("button", { name: "次の制作モード", exact: true }).click();
-    assert.equal(await page.locator(".hero").getAttribute("data-mode"), "app");
+    assert.equal(await page.locator("#lab").getAttribute("data-mode"), "app");
     assert.equal(await note.count(), 1, "notes must survive mode switching");
     await page.getByRole("button", { name: `${noteTitle}を削除`, exact: true }).click();
     assert.equal(await note.count(), 0);
@@ -189,10 +190,10 @@ try {
     const originalOrder = await page.locator(".work-link").evaluateAll((links) => links.map((link) => link.getAttribute("href")));
     assert.equal(await page.locator("#mindset a,.evidence-link,.evidence-list").count(), 0, "strengths must not duplicate the works list");
     assert.equal(await page.locator(".strength-item").count(), 3, "strengths must describe the person's approach");
-    for (const category of ["アプリ・Web", "ゲーム", "システム"]) {
+    for (const category of ["アプリ・Web", "ゲーム", "システム", "デザイン"]) {
       await page.getByRole("button", { name: category, exact: true }).click();
       assert.equal(await page.getByRole("button", { name: category, exact: true }).getAttribute("aria-pressed"), "true");
-      assert.equal(await page.locator(".hero").getAttribute("data-mode"), "app", "category selection must not change the hero demo");
+      assert.equal(await page.locator("#lab").getAttribute("data-mode"), "app", "category selection must not change the demo");
       const filteredOrder = await page.locator(".work-link").evaluateAll((links) => links.map((link) => link.getAttribute("href")));
       assert(filteredOrder.length < originalCount);
       assert.deepEqual(filteredOrder, originalOrder.filter((href) => filteredOrder.includes(href)), "filtering must preserve registered order");
@@ -207,6 +208,10 @@ try {
     await page.getByRole("button", { name: "すべて", exact: true }).click();
     assert.equal(await page.locator(".work-item").count(), originalCount);
     assert.deepEqual(await page.locator(".work-link").evaluateAll((links) => links.map((link) => link.getAttribute("href"))), originalOrder, "returning to all works must restore the original order");
+    for (const image of await page.locator(".phone-screen").all()) {
+      await image.scrollIntoViewIfNeeded();
+      await image.evaluate((element) => element.decode());
+    }
     assert(await page.locator(".phone-screen").evaluateAll((images) => images.every((image) => {
       const frame = image.parentElement.getBoundingClientRect();
       const rect = image.getBoundingClientRect();
@@ -223,7 +228,7 @@ try {
         return element.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
       });
       assert(topmost, "menu must render above all work visuals");
-      assert.deepEqual(await page.locator("dialog nav a > span").allTextContents(), ["制作物一覧", "私の強み", "プロフィール", "お問い合わせ"]);
+      assert.deepEqual(await page.locator("dialog nav a > span").allTextContents(), ["制作物一覧", "プロフィール", "私の強み", "ミニ体験", "お問い合わせ"]);
       assert.equal(await page.locator("dialog nav small").count(), 0, "translated duplicates are unnecessary");
       assert(await page.locator("dialog nav a").evaluateAll((elements) => elements.every((element) => element.scrollWidth <= element.clientWidth)), `menu text must fit at ${width}`);
       const menuAccessibility = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
@@ -305,7 +310,7 @@ try {
     await page.getByRole("button", { name: "JSONをつくる", exact: true }).click();
     await cycle.click();
     await page.clock.runFor(700);
-    assert.equal(await page.locator(".hero").getAttribute("data-mode"), "app");
+    assert.equal(await page.locator("#lab").getAttribute("data-mode"), "app");
     assert.deepEqual(errors, [], `normal-motion lifecycle at ${width}`);
     await context.close();
     console.log(`PASS normal motion and keyboard ${width}x${height}`);

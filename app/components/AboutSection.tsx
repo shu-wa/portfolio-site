@@ -6,8 +6,8 @@ export default function AboutSection() {
   return <section id="about" className="about-section section-pad">
     <div className="section-heading"><h2>プロフィール</h2></div>
     <div className="about-grid">
-      <div className="portrait" data-reveal><Image src="/profile.jpg" alt="玉木秀杷" width={1108} height={1477} sizes="(max-width: 760px) 100vw, 42vw" /></div>
-      <div className="about-copy" data-reveal>
+      <div className="portrait"><Image src="/profile.jpg" alt="玉木秀杷" width={1108} height={1477} sizes="(max-width: 560px) 100vw, 280px" /></div>
+      <div className="about-copy">
         <h3>玉木 秀杷<span>Shuwa Tamaki</span></h3>
         <p>芝浦工業大学 デザイン工学部で、ロボティクス・情報デザインを学んでいます。AIも使いながら、アプリやゲームを制作しています。</p>
         <p>{profileDetails.motivation}</p>

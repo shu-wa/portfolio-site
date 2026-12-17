@@ -77,6 +77,18 @@ check("TSUDOWA private fields never enter public projections", () => {
     assert.deepEqual(result.designDecisions, []);
   }
 });
+check("Orbisult is always second without changing the relative order of other works", () => {
+  const first = { ...project, slug: "first", order: 1 };
+  const second = { ...project, slug: "second", order: 2 };
+  const third = { ...project, slug: "third", order: 2 };
+  const product = { ...publicData.tsudowaPublic, order: 9 };
+  for (const order of [0, 1, 2, 9, undefined]) {
+    const source = [{ ...orbisult, order }, third, first, second, product];
+    const result = publicData.publicProjectList(source);
+    assert.deepEqual(result.map(({ slug }) => slug), ["first", "orbisult", "third", "second", "tsudowa"]);
+  }
+  assert.equal(publicData.publicProjectList([orbisult])[1].slug, "orbisult");
+});
 check("Public projection uses an allowlist and safe media links", () => {
   const result = publicData.toPublicProject({ ...project, secret: "private", githubUrl: "javascript:alert(1)", screenshotUrls: ["//evil.example/img", "/valid.png", "https://example.com/img"], designDecisions: [null] });
   assert.equal(result.secret, undefined);

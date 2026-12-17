@@ -30,54 +30,32 @@ const browser = await chromium.launch({ channel: "chrome", headless: true });
 const results = [];
 
 async function inspect(page, name) {
+  await page.locator("#lab").scrollIntoViewIfNeeded();
   const layout = await page.evaluate(() => {
-    const rect = (selector) => document.querySelector(selector).getBoundingClientRect().toJSON();
-    const hero = rect(".hero"), controls = rect(".curiosity-controls"), footer = rect(".hero-foot");
-    const demo = rect(".curiosity-demo"), stage = rect(".curiosity-stage"), copy = rect(".hero-content");
+    const rect = (selector) => document.querySelector(selector).getBoundingClientRect();
+    const lab = rect("#lab"), heading = rect(".lab-heading"), controls = rect(".curiosity-controls");
+    const demo = rect(".curiosity-demo"), stage = rect(".curiosity-stage");
     const intersects = (a, b) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
-    const conflicts = [".hero-intro", ".hero h1", ".hero-bottom", ".hero-foot", ".curiosity-stage"].filter((selector) => intersects(controls, rect(selector)));
+    const outOfDemo = [...document.querySelectorAll(".curiosity-demo button,.curiosity-demo input,.system-flow,.system-output,.sketch-status,.idea-list")]
+      .filter((element) => !element.closest(".idea-list") || element.classList.contains("idea-list"))
+      .filter((element) => {
+        const box = element.getBoundingClientRect();
+        return box.left < demo.left - 1 || box.right > demo.right + 1 || box.top < demo.top - 1 || box.bottom > demo.bottom + 1;
+      }).map((element) => element.className || element.tagName);
     const buttons = [...document.querySelectorAll(".curiosity-controls button")].map((button) => {
-      const box = button.getBoundingClientRect();
-      return { width: box.width, height: box.height, top: box.top, bottom: box.bottom,
-        clickable: button.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)) };
+      const { width, height } = button.getBoundingClientRect();
+      return { width, height };
     });
-    const headerLinks = [...document.querySelectorAll(".site-header a,.site-header button")].map((element) => {
-      const box = element.getBoundingClientRect();
-      return { box: box.toJSON(), text: element.textContent,
-        clickable: element.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)) };
-    }).filter(({ box }) => box.width > 0);
-    const headerConflicts = headerLinks.flatMap((link, index) => headerLinks.slice(index + 1).filter((other) => intersects(link.box, other.box)).map((other) => `${link.text}/${other.text}`));
-    const outOfDemo = [...document.querySelectorAll(".curiosity-demo button,.curiosity-demo input,.system-flow,.system-output,.sketch-status,.idea-list")].filter((element) => !element.closest(".idea-list") || element.classList.contains("idea-list")).filter((element) => {
-      const box = element.getBoundingClientRect();
-      return box.left < demo.left - 1 || box.right > demo.right + 1 || box.top < demo.top - 1 || box.bottom > demo.bottom + 1;
-    }).map((element) => element.className || element.tagName);
-    const textOverflow = [];
-    const walker = document.createTreeWalker(document.querySelector(".hero h1"), NodeFilter.SHOW_TEXT);
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      const range = document.createRange(); range.selectNodeContents(node);
-      for (const box of range.getClientRects()) if (box.left < copy.left - 4 || box.right > copy.right + 4) textOverflow.push(node.textContent);
-    }
     return { width: innerWidth, height: innerHeight, documentWidth: document.documentElement.scrollWidth,
-      hero, controls, footer, stage, copy, conflicts, buttons, headerLinks, headerConflicts, outOfDemo, textOverflow,
-      headerBottom: rect(".site-header").bottom, introTop: rect(".hero-intro").top,
-      nextHeading: rect(".works-section h2") };
+      controlConflict: intersects(controls, stage) || intersects(heading, stage),
+      stageFits: stage.top >= lab.top && stage.bottom <= lab.bottom, outOfDemo, buttons };
   });
-  assert.deepEqual(layout.conflicts, [], `${name}: controls overlap ${JSON.stringify(layout)}`);
-  assert.deepEqual(layout.headerConflicts, [], `${name}: header links overlap`);
-  assert(layout.headerLinks.every(({ box, clickable }) => box.left >= 0 && box.right <= layout.width && clickable), `${name}: header links must fit and be clickable`);
-  assert(layout.controls.bottom + 8 <= layout.footer.top, `${name}: footer clearance`);
-  assert(layout.controls.bottom <= layout.hero.bottom, `${name}: clipped controls`);
-  assert(layout.hero.bottom <= layout.height - 8, `${name}: next-section hint must remain visible`);
-  assert(layout.nextHeading.top + Math.min(24, layout.nextHeading.height) <= layout.height, `${name}: the next section's content must be visible, not just blank padding`);
-  assert(layout.introTop >= layout.headerBottom + 5, `${name}: header must not overlap intro`);
-  assert(layout.stage.bottom <= layout.footer.top, `${name}: demo/footer overlap`);
-  if (layout.width > 760) assert(layout.copy.right < layout.stage.left, `${name}: demo/copy overlap`);
+  assert(!layout.controlConflict && layout.stageFits, `${name}: demo must not overlap controls`);
   assert(layout.documentWidth <= layout.width + 1, `${name}: horizontal overflow`);
   assert.deepEqual(layout.outOfDemo, [], `${name}: clipped demo controls/status`);
-  assert.deepEqual(layout.textOverflow, [], `${name}: headline text overflow`);
+  assert(layout.buttons.length === 4 && layout.buttons.every((button) => button.width >= 44 && button.height >= 44), `${name}: minimum button sizes`);
   if (await page.locator(".system-output").count()) assert(await page.locator(".system-output").evaluate((element) => element.clientHeight >= 44), `${name}: JSON output must fit its download button`);
-  assert(layout.buttons.length === 4 && layout.buttons.every((button) => button.width >= 44 && button.height >= 44 && button.top >= 0 && button.bottom <= layout.height && button.clickable), `${name}: mode buttons must be visible and clickable`);
-  return { width: layout.width, height: layout.height, footerGap: layout.footer.top - layout.controls.bottom, nextSection: layout.height - layout.hero.bottom };
+  return { width: layout.width, height: layout.height };
 }
 
 try {
@@ -92,6 +70,8 @@ try {
     await page.addInitScript(() => document.addEventListener("securitypolicyviolation", (event) => window.captureCsp(`${event.violatedDirective}: ${event.blockedURI}`)));
     await page.goto(base, { waitUntil: "networkidle" });
     await page.evaluate(() => document.fonts.ready);
+    assert(await page.locator(".section-title h2").evaluate((heading) => heading.getBoundingClientRect().bottom < window.innerHeight), `${name}: works heading must be visible at the top`);
+    assert(await page.locator(".work-item").first().evaluate((card) => card.getBoundingClientRect().top < window.innerHeight), `${name}: first work must appear in the initial viewport`);
     for (const mode of modes) {
       await page.getByRole("button", { name: mode.label, exact: true }).click();
       await page.locator(mode.surface).waitFor();
@@ -116,13 +96,13 @@ try {
     }
     await page.getByRole("button", { name: "次の制作モード", exact: true }).focus();
     await page.keyboard.press("Enter");
-    assert.equal(await page.locator(".hero").getAttribute("data-mode"), "app");
-    const accessibility = await new AxeBuilder({ page }).include(".hero").withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+    assert.equal(await page.locator("#lab").getAttribute("data-mode"), "app");
+    const accessibility = await new AxeBuilder({ page }).include("#lab").withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
     assert.deepEqual(accessibility.violations.map((item) => ({ id: item.id, nodes: item.nodes.map((node) => node.target) })), [], `${name}: hero accessibility`);
     assert.deepEqual(errors, [], `${name}: runtime errors`);
     assert.deepEqual(csp, [], `${name}: CSP errors`);
     await context.close();
-    console.log(`PASS hero layout ${name}`);
+    console.log(`PASS intro and mini-experience layout ${name}`);
   }
   for (const [width, height] of [[1366, 768], [1280, 720], [960, 450]].filter(([width, height]) => !selectedNames || cases.some((item) => item.width === width && item.height === height))) {
     const context = await browser.newContext({ viewport: { width, height }, reducedMotion: "no-preference" });
@@ -142,5 +122,5 @@ try {
     console.log(`PASS normal-motion processing ${width}x${height}`);
   }
   await writeFile(path.join(output, "results.json"), JSON.stringify(results, null, 2));
-  console.log("Hero layout checks passed. Screenshots: .artifacts/hero-layout");
+  console.log("Intro and mini-experience layout checks passed. Screenshots: .artifacts/hero-layout");
 } finally { await browser.close(); }

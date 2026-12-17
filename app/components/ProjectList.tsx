@@ -27,27 +27,37 @@ const filters = {
 function ProjectVisual({ project }: { project: Project }) {
   const mobile = isTsudowa(project);
   const screenshots = project.screenshotUrls ?? [];
-  const image = screenshots[0];
-  if (image) return <div className={`project-visual ${mobile ? "app-visual" : "image-visual"}`}>
-    {(mobile ? screenshots.slice(0, 3) : [image]).map((url, index) => <Image key={`${url}-${index}`} src={url} alt={`${project.title}の画面 ${index + 1}`} width={1179} height={2556} unoptimized={!url.startsWith("/")} sizes={mobile ? "180px" : "(max-width: 760px) 100vw, 88vw"} className={mobile ? "phone-screen" : "work-screenshot"} />)}
+  if (!screenshots.length) return null;
+  return <div className={`project-visual ${mobile ? "app-visual" : "image-visual"}`}>
+    {(mobile ? screenshots.slice(0, 2) : screenshots.slice(0, 1)).map((url, index) => mobile
+      ? <Image key={`${url}-${index}`} src={url} alt="" width={1179} height={2556} sizes="120px" unoptimized={!url.startsWith("/")} className="phone-screen" />
+      : <Image key={url} src={url} alt="" fill sizes="(max-width: 640px) 92vw, (max-width: 1020px) 45vw, 380px" unoptimized={!url.startsWith("/")} className="work-screenshot" />)}
   </div>;
-  return null;
 }
 
 export default function ProjectList({ projects }: { projects: Project[] }) {
   const [filter, setFilter] = useState<ProjectFilter>("all");
   const visible = projects.filter((project) => filter === "all" || category(project) === filter);
   return <>
-    <div className="works-toolbar"><div className="work-filters" aria-label="制作物の分類">{(Object.keys(filters) as ProjectFilter[]).map((value) => {
+    <div className="works-toolbar"><div className="work-filters" role="group" aria-label="制作物の分類">{(Object.keys(filters) as ProjectFilter[]).map((value) => {
       const { label, Icon } = filters[value];
-      return <button key={value} aria-pressed={filter === value} onClick={() => setFilter(value)}><Icon size={15} /><span>{label}</span></button>;
-    })}</div><span className="mono" aria-live="polite">{visible.length}件</span></div>
-    <div className="works-grid">{visible.map((project) => <article className="work-item" key={project.slug}>
-      <Link className="work-link" href={`/projects/${encodeURIComponent(project.slug)}`}>
-        <div className="work-summary"><div className="work-heading"><span className="work-kind">{isOrbisult(project) ? "公開中" : isTsudowa(project) ? "公開準備中" : filters[category(project)].label}</span><h3><span>{project.title}</span><ArrowUpRight className="work-arrow" size={23} aria-hidden="true" /></h3></div><div className="work-description"><p>{project.description}</p><div className="work-tech">{project.tech.slice(0, 4).map((tech) => <span key={tech}>{tech}</span>)}</div></div></div>
-        <ProjectVisual project={project} />
-      </Link>
-    </article>)}</div>
-    {visible.length === 0 && <p className="empty-works" role="status">この分類の制作物は準備中です。</p>}
+      return <button type="button" key={value} aria-pressed={filter === value} onClick={() => setFilter(value)}><Icon size={16} aria-hidden="true" /><span>{label}</span></button>;
+    })}</div><span className="work-count" aria-live="polite">{visible.length}件</span></div>
+    <div className="works-grid">{visible.map((project) => {
+      const { label, Icon } = filters[category(project)];
+      const status = isOrbisult(project) ? "公開中" : isTsudowa(project) ? "公開準備中" : null;
+      const titleId = `work-${project.slug}`;
+      return <article className="work-item" key={project.slug}>
+        <Link className="work-link" href={`/projects/${encodeURIComponent(project.slug)}`} aria-labelledby={titleId}>
+          <div className="work-summary">
+            <div className="work-meta"><span className="work-kind"><Icon size={15} aria-hidden="true" />{label}</span>{status && <span className={`work-status${isOrbisult(project) ? " work-status-live" : ""}`}>{status}</span>}</div>
+            <h3 id={titleId}><span>{project.title}</span><ArrowUpRight className="work-arrow" size={21} aria-hidden="true" /></h3>
+            <div className="work-description"><p>{project.description}</p><div className="work-tech">{project.tech.slice(0, 4).map((tech, index) => <span key={`${tech}-${index}`}>{tech}</span>)}</div></div>
+          </div>
+          <ProjectVisual project={project} />
+        </Link>
+      </article>;
+    })}</div>
+    {visible.length === 0 && <p className="empty-works">この分類の制作物はありません。</p>}
   </>;
 }
